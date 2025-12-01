@@ -2,9 +2,11 @@ package daw.es.apiresthoteles.entity;
 
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
+@Builder
+@AllArgsConstructor
+@NoArgsConstructor
 @Entity
 @Table(name = "HABITACION")
 @Getter
@@ -20,7 +22,8 @@ public class Habitacion {
 
     private Integer tamano;
     private Boolean doble;
-    private Double precio_noche;
+    @Column(name = "precio_noche")
+    private Double precionoche;
     private Boolean incluye_desayuno;
     private Boolean ocupada;
 

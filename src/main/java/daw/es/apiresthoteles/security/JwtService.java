@@ -2,47 +2,49 @@ package daw.es.apiresthoteles.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
-import io.jsonwebtoken.security.Keys;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+/*
+    JwtService
+ - Generar tokens JWT con clave secreta.
+ - Extraer información del token.
+ - Valida si el token pertenece al usuario y si está expirado.
+ */
+// DEPENDENCIAS JWT (si no encuentra io.jsonwebtoken)
+// https://github.com/profeMelola/DWES-05-2024-25/tree/main/EJERCICIOS/Spring%20Security%20y%20Authorization%20Server#nuevo-paquete-security
 
 @Service
 @RequiredArgsConstructor
 public class JwtService {
 
-    // LO QUE HACEMOS NOSOTROS = En lugar de usar una clave fija en application.properties o .env, genera una nueva clave de forma dinámica.
-    // Si usas SECRET_KEY generado dinámicamente en cada arranque, no podrás validar tokens emitidos en otra ejecución.
-    //private final SecretKey SECRET_KEY = generateSecureKey();
+    // ---------------------------------------
+    // --------------------------
+    // LO QUE HACEMOS NOSOTROS = En lugar de usar una clave fija en application.properties, genera una nueva clave de forma dinámica.
+    // Si usas SECRET_KEY generado dinámicamente en cada arranque,
+    // no podrás validar tokens emitidos en otra ejecución → mejor cargarla desde un .properties en proyectos reales.
 
-    // Si lo cargo desde application.properties ... problemas de seguridad en producción
-//    @Value("${jwt.secret}")
-//    private String secret;
+    private final SecretKey SECRET_KEY = generateSecureKey();
 
-//    @Value("${jwt.expiration}")
-//    private String expiration;
+    // PENDIENTE!!!!
+   @Value("${jwt.secret}")
+   private String secret;
 
-    @Value("${JWT_SECRET}")
-    private String secret;
-    @Value("${JWT_EXPIRATION}")
+    @Value("${jwt.expiration}")
     private String expiration;
 
 
     /**
      * Genera una clave nueva, aleatoria y segura en tiempo de ejecución.
-     * Ideal para pruebas o ejemplos donde NO necesitas persistencia del token entre reinicios del servidor.
+     * Ideal para pruebas o ejemplos donde no necesitas persistencia del token entre reinicios del servidor.
      * Cada vez que reinicias la app, se genera una nueva clave.
      * Esto hace que los tokens emitidos antes del reinicio ya no sean válidos, porque la firma ya no coincide.
      * @return
@@ -50,23 +52,35 @@ public class JwtService {
     private SecretKey generateSecureKey() {
         return Jwts.SIG.HS256.key().build(); // Genera una clave segura aleatoria de 256 bits
     }
-
     /**
-     * Devuelve la clave secreta usada para firmar y validar tokens.
+     * 🔹 Devuelve la clave secreta usada para firmar y validar tokens.
+     * 🔹 Usa SecretKey, que es más seguro que una cadena String.
      * @return
      */
     private SecretKey getSigningKey() {
-        //return SECRET_KEY;
-        byte[] keyBytes = Decoders.BASE64.decode(secret);
-        return Keys.hmacShaKeyFor(keyBytes);
-
+        return SECRET_KEY;
     }
+
+    /*
+    PENDIENTE!!!!
+    Usa una clave fija, generalmente cargada desde application.properties.
+    Esa clave permanece estable entre reinicios, lo que permite validar tokens emitidos previamente.
+    Es la forma recomendada para entornos reales o producción.
+     */
+//    private SecretKey getSigningKey() {
+//        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+//        return Keys.hmacShaKeyFor(keyBytes);
+//    }
+
+    // --------------------------
+    // ---------------------------------------
+
 
     /**
      * Genera un JWT para el usuario autenticado.
-     * - Incluye los roles del usuario en la sección claims.
-     * - Expira después de X tiempo según configuración.
-     * - Firma el token con la clave secreta SECRET_KEY usando el algoritmo HS256.
+     * 🔹 Incluye los roles del usuario en la sección claims.
+     * 🔹 Expira después de 1 hora (1000 * 60 * 60 ms).
+     * 🔹 Firma el token con la clave secreta SECRET_KEY usando el algoritmo HS256.
      * @param userDetails
      * @return
      */
@@ -89,8 +103,6 @@ public class JwtService {
                 .compact();
     }
 
-
-    // -------------------------------- PROCESAR, LEER EL TOKEN ------------------
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -117,6 +129,7 @@ public class JwtService {
      * @param userDetails
      * @return
      */
+
     public boolean isTokenValid(String token, UserDetails userDetails) {
         // Defensa extra
         final String username = extractUsername(token);
@@ -126,7 +139,7 @@ public class JwtService {
 
     /**
      *  Extrae la fecha de expiración del token y la compara con la fecha actual.
-     *  Si la fecha de expiración ya pasó, el token es inválido.
+     * 🔹 Si la fecha de expiración ya pasó, el token es inválido.
      * @param token
      * @return
      */
@@ -135,8 +148,8 @@ public class JwtService {
     }
 
     /**
-     * Verifica y decodifica el token JWT.
-     * Extrae todos los datos (claims), incluyendo:
+     * 🔹 Verifica y decodifica el token JWT.
+     * 🔹 Extrae todos los datos (claims), incluyendo:
      *
      * sub → nombre de usuario
      * roles → lista de roles
@@ -153,6 +166,23 @@ public class JwtService {
                 .getPayload();
     }
 
+    /**
+     * 🔹 Extrae los roles del token JWT.
+     *      * @param token
+     * @return
+     */
+//    public Set<String> extractRoles(String token) {
+//        Claims claims = extractAllClaims(token);
+//        Object rolesObject = claims.get("roles");
+//
+//        if (rolesObject instanceof List<?>) {
+//            return ((List<?>) rolesObject).stream()
+//                    .map(Object::toString)
+//                    .collect(Collectors.toSet());
+//        }
+//
+//        return Set.of();
+//    }
+
 
 }
-

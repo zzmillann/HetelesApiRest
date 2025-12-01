@@ -33,37 +33,19 @@ INSERT INTO HABITACION (codigo, tamano, doble, precio_noche, incluye_desayuno, o
 INSERT INTO HABITACION (codigo, tamano, doble, precio_noche, incluye_desayuno, ocupada, hotel_id) VALUES ('HAB-018-A', 25, true, 90.0, false, true, 6);
 
 
--- ---- ROLES ----
-INSERT INTO roles (name, description) VALUES
-                                          ('ROLE_ADMIN', 'System administrator with full access'),
-                                          ('ROLE_USER', 'Registered customer with standard permissions'),
-                                          ('ROLE_DELIVERY', 'Delivery personnel with limited access');
+-- ROLES Y USUARIOS DE EJEMPLO!!!!!
+INSERT INTO roles (name) VALUES ('ROLE_USER');
+INSERT INTO roles (name) VALUES ('ROLE_ADMIN');
+INSERT INTO roles (name) VALUES ('ROLE_PROFESOR');
 
--- ---- USERS ----
--- Password = "1234" (BCrypt-hashed)
--- You can generate new hashes with new BCryptPasswordEncoder().encode("1234")
+INSERT INTO users (username, password) VALUES ('admin', '$2a$10$Ey/H5tNIopwhtVYXQ76Ms.oeiol3A4NiG3/HJekFyKkmgLVbR1n1C');
+INSERT INTO users (username, password) VALUES ('user', '$2a$10$XVgKh.17he10CTo6Av57xOlSpnQWYxVJyshfkxjPKFLGTfth7FQZy');
+INSERT INTO users (username, password) VALUES ('profesor', '$2a$10$Ey/H5tNIopwhtVYXQ76Ms.oeiol3A4NiG3/HJekFyKkmgLVbR1n1C');
 
-INSERT INTO users (username, password, full_name, email) VALUES
-                                                             ('admin', '$2a$10$sE.gGqPd76mGsgz9VUH1.OzX2k8cAGtQtUGvmUNw7dTXHDnI5rA2K', 'System Administrator', 'admin@foodexpress.com'),
-                                                             ('john',  '$2a$10$sE.gGqPd76mGsgz9VUH1.OzX2k8cAGtQtUGvmUNw7dTXHDnI5rA2K', 'John Doe', 'john@foodexpress.com'),
-                                                             ('emma',  '$2a$10$sE.gGqPd76mGsgz9VUH1.OzX2k8cAGtQtUGvmUNw7dTXHDnI5rA2K', 'Emma Stone', 'emma@foodexpress.com');
 
--- ---- USERS_ROLES ----
--- Because IDs are auto-generated, we must reference them dynamically.
--- H2 supports subqueries in INSERT for this purpose.
+INSERT INTO users_roles (role_id,user_id) VALUES(2,1);
+INSERT INTO users_roles (role_id,user_id) VALUES(1,2);
+INSERT INTO users_roles (role_id, user_id) VALUES (3, 3);
+--INSERT INTO users_roles (role_id, user_id) VALUES (1, 3);
 
-INSERT INTO users_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.username = 'admin' AND r.name = 'ROLE_ADMIN';
-
-INSERT INTO users_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.username = 'admin' AND r.name = 'ROLE_USER';
-
-INSERT INTO users_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.username = 'john' AND r.name = 'ROLE_USER';
-
-INSERT INTO users_roles (user_id, role_id)
-SELECT u.id, r.id FROM users u, roles r
-WHERE u.username = 'emma' AND r.name = 'ROLE_DELIVERY';
+-- pendiente: añadir más roles a usuarios
